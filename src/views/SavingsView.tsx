@@ -133,12 +133,19 @@ function SnapshotCard({ snapshot }: { snapshot: Snapshot }) {
 
       <ul className="space-y-1">
         {snapshot.accounts.map((a) => (
-          <li key={a.id} className="grid grid-cols-[1fr_5.5rem_3.5rem_auto] items-center gap-1.5">
+          // en movil el nombre va en su propia linea: con los campos a 16px
+          // -los 14px de antes hacian que iOS ampliara la pagina al tocarlos-
+          // una cuenta, su saldo de siete cifras, la moneda y dos botones no
+          // caben en 390px sin recortar el nombre a cuatro letras
+          <li
+            key={a.id}
+            className="grid grid-cols-[1fr_3.5rem_auto] items-center gap-1.5 sm:grid-cols-[1fr_7rem_3.5rem_auto]"
+          >
             <TextInput
               value={a.name}
               placeholder={t('savings.account')}
               onChange={(e) => patchAccount(a.id, { name: e.target.value })}
-              className="w-full min-w-0"
+              className="col-span-3 w-full min-w-0 sm:col-span-1"
             />
             <NumberInput
               value={a.amount}

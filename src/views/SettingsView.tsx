@@ -58,7 +58,7 @@ function CategoryRow({ category }: { category: Category }) {
       <TextInput
         value={label}
         onChange={(e) => patch({ [nameField]: e.target.value })}
-        className="min-w-[7rem] flex-1"
+        className="min-w-[9rem] flex-1"
         aria-label={t('fields.name')}
       />
       <Select

@@ -142,7 +142,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         onBlur={commitAmount}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         aria-label={t('fields.amount')}
-        className="w-[74px] shrink-0 rounded-md bg-transparent px-1.5 py-1.5 text-right text-sm tabular-nums text-ink hover:bg-surface-2 focus:bg-surface-2"
+        className="w-[88px] shrink-0 rounded-md bg-transparent px-1.5 py-1.5 text-right text-sm tabular-nums text-ink hover:bg-surface-2 focus:bg-surface-2"
       />
       <IconButton label={t('action.edit')} onClick={() => setOpen(true)} className="h-8 w-8 shrink-0">
         <Icon name="edit" />
@@ -299,7 +299,7 @@ function AddRow({ monthId, categoryId }: { monthId: string; categoryId: string }
         onKeyDown={(e) => e.key === 'Enter' && submit()}
         placeholder="0"
         aria-label={t('fields.amount')}
-        className="w-[74px] shrink-0 rounded-md bg-transparent px-1.5 py-1.5 text-right text-sm tabular-nums text-ink placeholder:text-muted focus:bg-surface-2"
+        className="w-[88px] shrink-0 rounded-md bg-transparent px-1.5 py-1.5 text-right text-sm tabular-nums text-ink placeholder:text-muted focus:bg-surface-2"
       />
       <IconButton label={t('action.add')} onClick={submit} className="h-8 w-8 shrink-0">
         <Icon name="plus" />

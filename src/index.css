@@ -126,6 +126,41 @@ body {
   border-radius: 4px;
 }
 
+/*
+ * iOS Safari amplia la pagina entera al enfocar un campo cuyo texto mide
+ * menos de 16px, y despues NO vuelve solo: te deja la app ampliada y hay que
+ * salir pellizcando. Por eso los campos miden 16px donde se tocan con el
+ * dedo. La otra salida -meter user-scalable=no en el viewport- quitaria el
+ * zoom de verdad a quien lo necesita para leer, asi que no.
+ *
+ * Solo con puntero grueso: con raton los campos siguen a 14px, que es como
+ * estan disenados.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/*
+ * Y el otro zoom raro del movil: el de tocar dos veces seguidas. En una
+ * pantalla con botones pequenos y juntos se dispara sin querer. Se quita solo
+ * donde se pulsa; pellizcar para ampliar sigue funcionando en toda la app, y
+ * sobre los graficos y el texto el doble toque tambien sigue ampliando.
+ */
+button,
+a,
+label,
+summary,
+[role='button'],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 /* Los inputs numericos no necesitan flechas: molestan en movil */
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
