@@ -50,6 +50,13 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
   const [twoColumns, setTwoColumns] = useState(false)
   const [sourceName, setSourceName] = useState('')
   const [remember, setRemember] = useState(true)
+  /**
+   * Las lineas que se quitan a mano y ADEMAS se marcan para no volver.
+   * Quitar una linea casi siempre es "esta ya la tenia apuntada", que es
+   * cosa de una vez; que el concepto no vuelva nunca es otra decision
+   * distinta, y hay que tomarla a proposito.
+   */
+  const [never, setNever] = useState<Set<number>>(new Set())
   const [drafts, setDrafts] = useState<DraftRow[]>([])
 
   const reset = () => {
@@ -57,6 +64,7 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
     setRows([])
     setMapping(null)
     setDrafts([])
+    setNever(new Set())
     setError(null)
     setSourceName('')
   }
@@ -112,8 +120,24 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
     setStep('review')
   }
 
-  const patchDraft = (line: number, patch: Partial<DraftRow>) =>
+  const patchDraft = (line: number, patch: Partial<DraftRow>) => {
     setDrafts((ds) => ds.map((d) => (d.line === line ? { ...d, ...patch } : d)))
+    if (patch.include === true)
+      setNever((n) => {
+        if (!n.has(line)) return n
+        const next = new Set(n)
+        next.delete(line)
+        return next
+      })
+  }
+
+  const toggleNever = (line: number, on: boolean) =>
+    setNever((n) => {
+      const next = new Set(n)
+      if (on) next.add(line)
+      else next.delete(line)
+      return next
+    })
 
   const summary = useMemo(() => summarize(drafts), [drafts])
 
@@ -160,8 +184,8 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
             categoryId: d.categoryId,
             label: d.label.trim() !== d.rawLabel.trim() ? d.label.trim() : undefined,
           })
-        } else if (d.reason === null) {
-          // marcado a mano para no guardarse: eso tambien se recuerda
+        } else if (d.reason === null && never.has(d.line)) {
+          // solo lo que se ha marcado a proposito para no volver a traer
           next.set(key, { key, skip: true })
         }
       }
@@ -385,6 +409,9 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
             {summary.skipped.duplicate > 0 && (
               <li>{t('csv.skipDuplicate', { n: String(summary.skipped.duplicate) })}</li>
             )}
+            {summary.skipped.rule > 0 && (
+              <li>{t('csv.skipRule', { n: String(summary.skipped.rule) })}</li>
+            )}
           </ul>
           {summary.skipped.cash > 0 && (
             <p className="mb-3 text-[11px] text-muted">{t('csv.whyCash')}</p>
@@ -416,6 +443,15 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
                     onChange={(v) => patchDraft(d.line, { include: v })}
                   />
                 </div>
+                {!d.include && d.reason === null && (
+                  <div className="mt-1.5">
+                    <Toggle
+                      checked={never.has(d.line)}
+                      onChange={(v) => toggleNever(d.line, v)}
+                      label={t('csv.never')}
+                    />
+                  </div>
+                )}
                 {d.include && (
                   <div className="mt-1.5 grid grid-cols-[1fr_auto] gap-1.5">
                     <TextInput
@@ -458,6 +494,7 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
 
           <div className="mt-3">
             <Toggle checked={remember} onChange={setRemember} label={t('csv.remember')} />
+            {remember && <p className="mt-1 text-[11px] text-muted">{t('csv.neverHint')}</p>}
           </div>
         </>
       )}

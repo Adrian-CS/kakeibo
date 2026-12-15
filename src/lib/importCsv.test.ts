@@ -272,6 +272,13 @@ describe('de filas a borradores', () => {
     expect(matchRule(rules, 'ＳＥＩＹＵ　ＭＩＮＡＭＩ')?.categoryId).toBe('groceries')
   })
 
+  it('lo que se dijo de no traer nunca tiene su propio motivo, no "traspaso"', () => {
+    const rules = [{ key: ruleKey('ラーメン一蘭'), skip: true }]
+    const d = rowsToDrafts(rows, mapping, rules).find((x) => x.rawLabel === 'ラーメン一蘭')!
+    expect(d.include).toBe(false)
+    expect(d.reason).toBe('rule')
+  })
+
   it('matchRule casa sin distinguir mayusculas ni espacios de sobra', () => {
     const rules = [{ key: ruleKey('Seiyu'), categoryId: 'groceries' }]
     expect(matchRule(rules, '  SEIYU ')?.categoryId).toBe('groceries')
@@ -472,7 +479,7 @@ describe('guardar', () => {
     expect(s.total).toBe(4)
     expect(s.include).toBe(2)
     expect(s.totalJpy).toBe(4300 + 12480)
-    expect(s.skipped).toEqual({ income: 1, cash: 1, transfer: 0, duplicate: 0 })
+    expect(s.skipped).toEqual({ income: 1, cash: 1, transfer: 0, duplicate: 0, rule: 0 })
     expect(s.needCategory).toBe(2)
     expect(s.months).toEqual(['2026-12'])
   })

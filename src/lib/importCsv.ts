@@ -363,6 +363,8 @@ export type SkipReason =
   | 'transfer'
   /** ya hay un apunte igual ese mes */
   | 'duplicate'
+  /** se dijo de este concepto que no se trajera nunca */
+  | 'rule'
 
 export interface DraftRow {
   /** numero de fila en el archivo, 1-based, para poder senalarla */
@@ -506,7 +508,7 @@ export function rowsToDrafts(
 
     const rawLabel = (mapping.label >= 0 ? (r[mapping.label] ?? '') : '').trim()
     const rule = matchRule(rules, rawLabel)
-    const reason = rule?.skip ? 'transfer' : classifyRow(rawLabel, amount)
+    const reason = rule?.skip ? 'rule' : classifyRow(rawLabel, amount)
 
     out.push({
       line: mapping.headerRow + 1 + i + 1,
@@ -611,7 +613,13 @@ export interface DraftSummary {
 }
 
 export function summarize(drafts: DraftRow[]): DraftSummary {
-  const skipped: Record<SkipReason, number> = { income: 0, cash: 0, transfer: 0, duplicate: 0 }
+  const skipped: Record<SkipReason, number> = {
+    income: 0,
+    cash: 0,
+    transfer: 0,
+    duplicate: 0,
+    rule: 0,
+  }
   let include = 0
   let totalJpy = 0
   let needCategory = 0
