@@ -14,7 +14,7 @@ import {
   type CsvMapping,
   type DraftRow,
 } from '../lib/importCsv'
-import { activeCategories, categoryLabel } from '../lib/calc'
+import { activeCategories, allLabels, categoryLabel, labelSuggestions } from '../lib/calc'
 import { fmtJpy, fmtMonth } from '../lib/format'
 import { Button, Field, Modal, Select, TextInput, Toggle } from '../components/ui'
 import type { ImportSource, Settings } from '../lib/types'
@@ -115,6 +115,24 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
     setDrafts((ds) => ds.map((d) => (d.line === line ? { ...d, ...patch } : d)))
 
   const summary = useMemo(() => summarize(drafts), [drafts])
+
+  /**
+   * Los conceptos que ya usas, para que escribir el nombre sea elegir de una
+   * lista y no teclear: asi lo que llega del banco como ＳＥＩＹＵ ＭＩＮＡＭＩ
+   * se queda guardado como el "Seiyu" que ya tienes, y no como un nombre
+   * nuevo que luego habria que unir a mano. Una lista por categoria, mas una
+   * con todo para las filas a las que todavia no les has puesto categoria.
+   */
+  const suggestions = useMemo(() => {
+    const byCategory = new Map(cats.map((c) => [c.id, labelSuggestions(data, c.id)]))
+    const all = [...allLabels(data)]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 40)
+      .map((l) => l.label)
+    return { byCategory, all }
+    // cats sale de data, asi que data basta como dependencia
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
   const savable = drafts.filter((d) => d.include && d.categoryId).length
 
   const doImport = () => {
@@ -398,6 +416,7 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
                       value={d.label}
                       onChange={(e) => patchDraft(d.line, { label: e.target.value })}
                       aria-label={`${t('csv.colLabel')}: ${d.rawLabel}`}
+                      list={d.categoryId ? `csv-sug-${d.categoryId}` : 'csv-sug-all'}
                       className="w-full min-w-0"
                     />
                     <Select
@@ -415,6 +434,21 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
               </li>
             ))}
           </ul>
+
+          {/* el desplegable que trae el navegador de serie: sale al escribir,
+              lo pinta el sistema en movil y no hace falta nada mas */}
+          <datalist id="csv-sug-all">
+            {suggestions.all.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          {cats.map((c) => (
+            <datalist key={c.id} id={`csv-sug-${c.id}`}>
+              {(suggestions.byCategory.get(c.id) ?? []).map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          ))}
 
           <div className="mt-3">
             <Toggle checked={remember} onChange={setRemember} label={t('csv.remember')} />
