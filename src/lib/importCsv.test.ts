@@ -190,6 +190,18 @@ describe('cajero: la palabra suelta, no dentro de otra', () => {
     expect(classifyRow('カード引出', -50000)).toBe('cash')
   })
 
+  it('"カード" a secas es la retirada del cajero, no una compra', () => {
+    // SMBC escribe solo eso cuando sacas con la tarjeta del banco
+    expect(classifyRow('カード', -72000)).toBe('cash')
+    expect(classifyRow('ｶｰﾄﾞ', -40000)).toBe('cash')
+  })
+
+  it('pero una compra que lleve カード dentro sigue siendo una compra', () => {
+    expect(classifyRow('ポケモンカード', -550)).toBeNull()
+    expect(classifyRow('カードゲームショップ', -3200)).toBeNull()
+    expect(classifyRow('クレジットカードセンター', -1200)).toBeNull()
+  })
+
   it('no se lleva por delante comercios que llevan esas letras dentro', () => {
     // "mcdonalds" lleva "cd" en medio: es una hamburguesa, no un cajero
     expect(classifyRow('MCDONALDS', -1510)).toBeNull()
@@ -277,7 +289,8 @@ describe('extracto de SMBC tal y como lo da el banco', () => {
     '2026/12/2,556,,"V223169\u3000ベイシア",173019,"",',
     '2026/12/3,1129,,"V530980\u3000セイユウ",171890,"",',
     '2026/12/5,3665,,"V321564 TRIALSEIYU HIKARIGAOKATEN",168225,"",',
-    '2026/12/25,,300000,"V111111\u3000キユウヨ",468225,"",',
+    '2026/12/22,40000,,"カード",128225,"",',
+    '2026/12/25,,300000,"給料振込\u3000ｶ)ｳｲｽﾀｲﾙ",428225,"",',
   ].join('\r\n')
 
   const rows = parseCsv(SMBC)
@@ -293,12 +306,14 @@ describe('extracto de SMBC tal y como lo da el banco', () => {
     })
   })
 
-  it('lee las cinco lineas y deja fuera lo que entra', () => {
+  it('lee las lineas y deja fuera la nomina y la retirada del cajero', () => {
     const drafts = rowsToDrafts(rows, guessMapping(rows)!)
-    expect(drafts).toHaveLength(5)
+    expect(drafts).toHaveLength(6)
     expect(drafts.filter((d) => d.include)).toHaveLength(4)
-    expect(drafts[4].reason).toBe('income')
     expect(drafts[0]).toMatchObject({ date: '2026-12-01', amountJpy: 911 })
+    // la retirada gorda del mes: el alquiler y la luz ya van como coste fijo
+    expect(drafts[4]).toMatchObject({ amountJpy: 40000, reason: 'cash', include: false })
+    expect(drafts[5]).toMatchObject({ amountJpy: 300000, reason: 'income', include: false })
   })
 
   it('el numero de operacion no se guarda, asi el mismo sitio es el mismo sitio', () => {

@@ -390,7 +390,22 @@ export interface DraftRow {
  */
 const CASH_TOKENS = ['atm', 'cd']
 const CASH_WORDS = ['現金', 'お引出し', 'ご出金', 'カード引出', 'キャッシング']
-const TRANSFER_WORDS = ['振替', '口座振替', 'ふりかえ', 'traspaso', 'transfer']
+
+/**
+ * Cuando sacas del cajero con la tarjeta del banco, SMBC no escribe nada mas:
+ * el concepto es "カード" y punto, sin el numero de operacion que llevan las
+ * compras. Son las retiradas gordas del mes, y entran enteras en el gasto si
+ * no se paran aqui.
+ *
+ * Tiene que ser el concepto ENTERO, no una parte: "ポケモンカード" o
+ * "カードゲーム" son compras de verdad, y buscando "カード" dentro del texto
+ * se irian fuera sin motivo.
+ */
+const CASH_EXACT = ['カード', 'ｶｰﾄﾞ']
+
+// 振込 (transferencia) no es lo mismo que 振替 (domiciliacion), y los dos
+// mueven dinero sin que sea un gasto del dia a dia
+const TRANSFER_WORDS = ['振替', '口座振替', 'ふりかえ', '振込', 'traspaso', 'transfer']
 
 /**
  * Por que no deberia importarse una fila, o null si es un gasto normal.
@@ -409,6 +424,7 @@ export function classifyRow(label: string, amountJpy: number): SkipReason | null
   const l = normalizeLabel(toHalfWidth(label))
   // lo que no sea letra o cifra separa palabras, tambien el japones pegado
   const tokens = l.split(/[^a-z0-9]+/)
+  if (CASH_EXACT.includes(l)) return 'cash'
   if (CASH_TOKENS.some((w) => tokens.includes(w))) return 'cash'
   if (CASH_WORDS.some((w) => l.includes(normalizeLabel(w)))) return 'cash'
   if (TRANSFER_WORDS.some((w) => l.includes(normalizeLabel(w)))) return 'transfer'
