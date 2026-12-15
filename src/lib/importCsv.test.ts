@@ -14,6 +14,7 @@ import {
   parseCsvDate,
   rowsToDrafts,
   ruleKey,
+  stripBankRef,
   suggestCategoryId,
   summarize,
   type CsvMapping,
@@ -246,6 +247,74 @@ describe('de filas a borradores', () => {
     const rules = [{ key: ruleKey('Seiyu'), categoryId: 'groceries' }]
     expect(matchRule(rules, '  SEIYU ')?.categoryId).toBe('groceries')
     expect(matchRule(rules, 'otra cosa')).toBeNull()
+  })
+})
+
+describe('extracto de SMBC tal y como lo da el banco', () => {
+  // La forma es la del archivo que descarga SMBC: cabecera con 7 columnas,
+  // dos para el importe, dias sin cero delante, cifras sin separador de
+  // miles, y delante de cada concepto el numero de esa operacion.
+  const SMBC = [
+    '年月日,お引出し,お預入れ,お取り扱い内容,残高,メモ,ラベル',
+    '2026/12/1,911,,"V526216\u3000ベイシア",173575,"",',
+    '2026/12/2,556,,"V223169\u3000ベイシア",173019,"",',
+    '2026/12/3,1129,,"V530980\u3000セイユウ",171890,"",',
+    '2026/12/5,3665,,"V321564 TRIALSEIYU HIKARIGAOKATEN",168225,"",',
+    '2026/12/25,,300000,"V111111\u3000キユウヨ",468225,"",',
+  ].join('\r\n')
+
+  const rows = parseCsv(SMBC)
+
+  it('acierta las columnas aunque la cabecera diga お取り扱い内容', () => {
+    expect(guessMapping(rows)).toEqual({
+      headerRow: 0,
+      date: 0,
+      label: 3,
+      amount: null,
+      amountOut: 1,
+      amountIn: 2,
+    })
+  })
+
+  it('lee las cinco lineas y deja fuera lo que entra', () => {
+    const drafts = rowsToDrafts(rows, guessMapping(rows)!)
+    expect(drafts).toHaveLength(5)
+    expect(drafts.filter((d) => d.include)).toHaveLength(4)
+    expect(drafts[4].reason).toBe('income')
+    expect(drafts[0]).toMatchObject({ date: '2026-12-01', amountJpy: 911 })
+  })
+
+  it('el numero de operacion no se guarda, asi el mismo sitio es el mismo sitio', () => {
+    const drafts = rowsToDrafts(rows, guessMapping(rows)!)
+    expect(drafts[0].label).toBe('ベイシア')
+    expect(drafts[1].label).toBe('ベイシア')
+    // lo que escribe el banco se conserva para poder senalar la linea
+    expect(drafts[0].rawLabel).toBe('V526216\u3000ベイシア')
+    // y las dos visitas comparten regla, que era el problema
+    expect(ruleKey(drafts[0].rawLabel)).toBe(ruleKey(drafts[1].rawLabel))
+  })
+
+  it('una regla aprendida en una visita vale para la siguiente', () => {
+    const rules = [{ key: ruleKey('V526216\u3000ベイシア'), categoryId: 'groceries' }]
+    const drafts = rowsToDrafts(rows, guessMapping(rows)!, rules)
+    expect(drafts[0].categoryId).toBe('groceries')
+    expect(drafts[1].categoryId).toBe('groceries')
+  })
+})
+
+describe('el numero de operacion de delante', () => {
+  it('se quita cuando lo hay', () => {
+    expect(stripBankRef('V526216\u3000ベイシア')).toBe('ベイシア')
+    expect(stripBankRef('V364473 DOCOMOGORIYOURIYOUKIN')).toBe('DOCOMOGORIYOURIYOUKIN')
+    expect(stripBankRef('AB12345678  Seiyu')).toBe('Seiyu')
+  })
+
+  it('no se toca lo que solo lo parece', () => {
+    expect(stripBankRef('7 Eleven')).toBe('7 Eleven')
+    expect(stripBankRef('V526216')).toBe('V526216')
+    expect(stripBankRef('ベイシア V526216')).toBe('ベイシア V526216')
+    expect(stripBankRef('Seiyu Minami')).toBe('Seiyu Minami')
+    expect(stripBankRef('A1 Store')).toBe('A1 Store')
   })
 })
 

@@ -9,6 +9,7 @@ import {
   parseCsv,
   rowsToDrafts,
   ruleKey,
+  stripBankRef,
   suggestCategoryId,
   summarize,
   type CsvMapping,
@@ -397,7 +398,12 @@ export function ImportCsvDialog({ open, onClose }: { open: boolean; onClose: () 
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-ink">{d.rawLabel || '—'}</p>
+                    {/* el numero de operacion que pega el banco delante no
+                        le dice nada a nadie: ocupa media linea y hace que
+                        todo parezca distinto */}
+                    <p className="truncate text-sm text-ink">
+                      {stripBankRef(d.rawLabel) || '—'}
+                    </p>
                     <p className="text-[11px] text-muted">
                       {d.date} · {fmtJpy(d.amountJpy, lang)}
                       {d.reason && ` · ${t(`csv.why.${d.reason}` as 'csv.why.income')}`}

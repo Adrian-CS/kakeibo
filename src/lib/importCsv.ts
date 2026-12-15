@@ -406,14 +406,32 @@ export function classifyRow(label: string, amountJpy: number): SkipReason | null
 }
 
 /**
+ * Quita el numero de operacion que algunos bancos pegan delante del concepto.
+ *
+ * SMBC escribe "V526216 ベイシア" (con espacio ancho): la V con seis cifras es el numero de esa
+ * operacion concreta, distinto en cada linea. Sin quitarlo, el mismo
+ * supermercado es un nombre nuevo cada vez, y entonces nada de lo que
+ * aprendas sirve para el mes siguiente ni se pueden agrupar los gastos por
+ * sitio, que es justo para lo que se importa.
+ *
+ * Solo se quita si va delante, es letra(s) y cifras pegadas, y despues hay un
+ * espacio: un comercio que se llame asi de verdad no existe, y lo que venga
+ * detras se respeta tal cual.
+ */
+export function stripBankRef(rawLabel: string): string {
+  return rawLabel.replace(/^[A-Za-z]{1,2}\d{4,10}[\s\u3000]+/, '').trim()
+}
+
+/**
  * La clave con la que se recuerda un concepto del banco.
  *
  * Pasa por ancho normal antes de normalizar porque el mismo comercio sale
  * ＳＥＩＹＵ en el extracto del banco y SEIYU en el de la tarjeta: son el
- * mismo sitio, y una sola regla deberia valer para los dos.
+ * mismo sitio, y una sola regla deberia valer para los dos. Y sin el numero
+ * de operacion, que si no cada linea tendria su propia clave.
  */
 export function ruleKey(rawLabel: string): string {
-  return normalizeLabel(toHalfWidth(rawLabel))
+  return normalizeLabel(toHalfWidth(stripBankRef(rawLabel)))
 }
 
 /** La regla aprendida que le toca a este concepto, si hay alguna. */
@@ -465,7 +483,7 @@ export function rowsToDrafts(
       monthId: date.slice(0, 7),
       day: Number(date.slice(8, 10)),
       rawLabel,
-      label: rule?.label ?? rawLabel,
+      label: rule?.label ?? stripBankRef(rawLabel),
       amountJpy: Math.abs(amount),
       categoryId: rule?.categoryId ?? null,
       include: reason === null,
@@ -515,7 +533,7 @@ export function markDuplicates(data: AppData, drafts: DraftRow[]): DraftRow[] {
  * cara o cruz es peor que dejarlo en blanco.
  */
 export function suggestCategoryId(data: AppData, rawLabel: string): string | null {
-  const key = normalizeLabel(toHalfWidth(rawLabel))
+  const key = normalizeLabel(toHalfWidth(stripBankRef(rawLabel)))
   // con menos de tres letras casaria con medio historial: "ab" esta dentro de
   // cualquier cosa, y proponer por eso es peor que no proponer
   if (key.length < 3) return null
