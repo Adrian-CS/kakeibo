@@ -36,6 +36,12 @@ type Action =
   | { type: 'patchMonth'; monthId: string; patch: Partial<MonthData> }
   | { type: 'addExpense'; expense: Omit<Expense, 'id'> }
   | { type: 'patchExpense'; id: string; patch: Partial<Expense> }
+  /**
+   * Mete de golpe los gastos de un CSV y guarda de paso lo aprendido al
+   * revisarlos. Va en una sola accion para que deshacer deshaga la
+   * importacion entera y no apunte a apunte.
+   */
+  | { type: 'importExpenses'; expenses: Omit<Expense, 'id'>[]; settings?: Partial<Settings> }
   /** cambia el nombre de un concepto en todos sus apuntes, casando por normalizeLabel */
   | { type: 'renameLabel'; from: string; to: string }
   | { type: 'deleteExpense'; id: string }
@@ -247,6 +253,21 @@ function reducer(state: State, action: Action): State {
       return withHistory(state, {
         ...base,
         expenses: [...base.expenses, { ...action.expense, id: uid('e'), updatedAt: nowIso() }],
+      })
+    }
+
+    case 'importExpenses': {
+      if (action.expenses.length === 0 && !action.settings) return state
+      let base = data
+      for (const id of new Set(action.expenses.map((e) => e.monthId))) base = ensureMonth(base, id)
+      const now = nowIso()
+      return withHistory(state, {
+        ...base,
+        expenses: [
+          ...base.expenses,
+          ...action.expenses.map((e) => ({ ...e, id: uid('e'), updatedAt: now })),
+        ],
+        settings: action.settings ? { ...base.settings, ...action.settings } : base.settings,
       })
     }
 

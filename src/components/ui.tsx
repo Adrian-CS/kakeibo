@@ -226,10 +226,14 @@ export function Toggle({
   checked,
   onChange,
   label,
+  ariaLabel,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   label: string
+  /** Para los sitios donde no cabe texto al lado: el interruptor sigue
+   *  teniendo nombre para quien usa lector de pantalla. */
+  ariaLabel?: string
 }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-2">
@@ -240,6 +244,7 @@ export function Toggle({
       >
         <input
           type="checkbox"
+          aria-label={ariaLabel}
           className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}

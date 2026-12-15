@@ -28,6 +28,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { ImportDialog } from './ImportDialog'
+import { ImportCsvDialog } from './ImportCsvDialog'
 import { SyncCard } from './SyncCard'
 import { HouseholdCard } from './HouseholdCard'
 import { uid } from '../lib/id'
@@ -118,6 +119,7 @@ export function SettingsView() {
   // por si llega de una copia mas vieja que el campo (import, o fusion de sync)
   const defaultExtras = data.settings.defaultExtras ?? []
   const [importOpen, setImportOpen] = useState(false)
+  const [csvOpen, setCsvOpen] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -644,6 +646,9 @@ export function SettingsView() {
           <Button variant="primary" onClick={() => setImportOpen(true)}>
             {t('action.importXlsx')}
           </Button>
+          <Button variant="primary" onClick={() => setCsvOpen(true)}>
+            {t('csv.open')}
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -727,6 +732,7 @@ export function SettingsView() {
       </Card>
 
       <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportCsvDialog open={csvOpen} onClose={() => setCsvOpen(false)} />
     </div>
   )
 }

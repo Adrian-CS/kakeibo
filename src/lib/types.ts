@@ -205,6 +205,47 @@ export interface Settings {
    * aunque tengan id o nombre distintos en cada cuenta.
    */
   householdCategoryLinks: CategoryLink[]
+  /**
+   * Lo aprendido al importar un CSV de banco o tarjeta: que significa cada
+   * concepto del extracto. Se llena solo, con lo que se corrige en la
+   * pantalla de revision, para no tener que volver a decirlo el mes que
+   * viene (ver src/lib/importCsv.ts).
+   */
+  importRules?: ImportRule[]
+  /**
+   * Como se leyeron las columnas de cada archivo, guardado con el nombre que
+   * se le dio ("SMBC", "Rakuten"). Ningun banco publica su formato, asi que
+   * la primera vez se dice a mano y a partir de ahi ya viene puesto.
+   */
+  importSources?: ImportSource[]
+}
+
+/**
+ * "Cuando el extracto diga esto, es este gasto". La clave se guarda
+ * normalizada igual que los conceptos del resto de la app, asi que "SEIYU",
+ * "Seiyu " y "seiyu" son la misma regla.
+ */
+export interface ImportRule {
+  /** el concepto del banco, normalizado (ver `ruleKey`) */
+  key: string
+  /** con que nombre guardarlo, si se le puso uno mas legible */
+  label?: string
+  /** en que categoria cae */
+  categoryId?: string
+  /** marcado para no importarse nunca (traspasos, cargos que ya van aparte) */
+  skip?: boolean
+}
+
+/** Un origen de CSV ya conocido, con el mapeo de sus columnas. */
+export interface ImportSource {
+  /** nombre que le puso el usuario: "SMBC", "Rakuten"... */
+  name: string
+  headerRow: number
+  date: number
+  label: number
+  amount: number | null
+  amountOut: number | null
+  amountIn: number | null
 }
 
 /** Mi categoria equivale a esta otra en la cuenta de mi pareja. */
