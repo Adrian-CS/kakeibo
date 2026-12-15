@@ -382,7 +382,14 @@ export interface DraftRow {
   reason: SkipReason | null
 }
 
-const CASH_WORDS = ['atm', 'cd', '現金', 'お引出し', 'ご出金', 'カード引出', 'キャッシング']
+/**
+ * "atm" y "cd" (cash dispenser) solo valen como palabra suelta. Buscandolas
+ * dentro del texto, MCDONALDS lleva "cd" en medio y se iria fuera como si
+ * fuera una retirada de cajero. En japones no hay espacios entre palabras,
+ * asi que esas si se buscan dentro.
+ */
+const CASH_TOKENS = ['atm', 'cd']
+const CASH_WORDS = ['現金', 'お引出し', 'ご出金', 'カード引出', 'キャッシング']
 const TRANSFER_WORDS = ['振替', '口座振替', 'ふりかえ', 'traspaso', 'transfer']
 
 /**
@@ -400,6 +407,9 @@ const TRANSFER_WORDS = ['振替', '口座振替', 'ふりかえ', 'traspaso', 't
 export function classifyRow(label: string, amountJpy: number): SkipReason | null {
   if (amountJpy >= 0) return 'income'
   const l = normalizeLabel(toHalfWidth(label))
+  // lo que no sea letra o cifra separa palabras, tambien el japones pegado
+  const tokens = l.split(/[^a-z0-9]+/)
+  if (CASH_TOKENS.some((w) => tokens.includes(w))) return 'cash'
   if (CASH_WORDS.some((w) => l.includes(normalizeLabel(w)))) return 'cash'
   if (TRANSFER_WORDS.some((w) => l.includes(normalizeLabel(w)))) return 'transfer'
   return null

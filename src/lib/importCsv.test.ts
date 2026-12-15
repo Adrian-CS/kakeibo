@@ -182,6 +182,23 @@ describe('clasificar una fila', () => {
   })
 })
 
+describe('cajero: la palabra suelta, no dentro de otra', () => {
+  it('reconoce el cajero como lo escribe el banco', () => {
+    expect(classifyRow('ＡＴＭ', -80000)).toBe('cash')
+    expect(classifyRow('ATM 引出', -80000)).toBe('cash')
+    expect(classifyRow('CD引出', -50000)).toBe('cash')
+    expect(classifyRow('カード引出', -50000)).toBe('cash')
+  })
+
+  it('no se lleva por delante comercios que llevan esas letras dentro', () => {
+    // "mcdonalds" lleva "cd" en medio: es una hamburguesa, no un cajero
+    expect(classifyRow('MCDONALDS', -1510)).toBeNull()
+    expect(classifyRow('MCDONALD\u2019S SHINJUKU', -1510)).toBeNull()
+    expect(classifyRow('ATMOSPHERE CAFE', -900)).toBeNull()
+    expect(classifyRow('BEISIA', -770)).toBeNull()
+  })
+})
+
 describe('de filas a borradores', () => {
   const rows = parseCsv(BANCO)
   const mapping = guessMapping(rows)!
