@@ -394,8 +394,13 @@ const CASH_WORDS = ['現金', 'お引出し', 'ご出金', 'カード引出', '�
 /**
  * Cuando sacas del cajero con la tarjeta del banco, SMBC no escribe nada mas:
  * el concepto es "カード" y punto, sin el numero de operacion que llevan las
- * compras. Son las retiradas gordas del mes, y entran enteras en el gasto si
- * no se paran aqui.
+ * compras.
+ *
+ * La del dia de cobro suele ser el alquiler y los fijos, que ya van aparte,
+ * asi que importarla los contaria dos veces. Pero no siempre: hay retiradas
+ * que son dinero para otra cosa, y ese si es gasto. Por eso la fila se marca
+ * y se enseña con su motivo en vez de tirarla, y la decision la toma quien
+ * sabe para que era.
  *
  * Tiene que ser el concepto ENTERO, no una parte: "ポケモンカード" o
  * "カードゲーム" son compras de verdad, y buscando "カード" dentro del texto

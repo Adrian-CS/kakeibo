@@ -496,7 +496,7 @@ const es = {
   'csv.why.transfer': 'Traspaso',
   'csv.why.duplicate': 'Ya apuntado',
   'csv.whyCash':
-    'Una retirada de efectivo no dice en qué se fue: eso lo apuntas tú al gastarlo. Si la importaras, se contaría dos veces con el alquiler y los fijos.',
+    'La del día de cobro suele ser el alquiler y los fijos, que ya van aparte: importarla los contaría dos veces. Si sacaste para otra cosa, vuelve a meterla y ponle nombre.',
   'csv.remember': 'Recordar lo que he puesto para la próxima vez',
   'csv.save': 'Guardar {n}',
   'csv.saved': 'Guardados {n} apuntes.',
@@ -1086,7 +1086,7 @@ const ja: Partial<Record<Key, string>> = {
   'csv.why.transfer': '振替',
   'csv.why.duplicate': '記録済み',
   'csv.whyCash':
-    '現金の引き出しは使い道までは分かりません。使ったときに自分で記録するものなので、読み込むと家賃や固定費と二重になります。',
+    '給料日の引き出しは家賃や固定費のことが多く、それらは別で管理しているため読み込むと二重になります。ほかの目的で下ろしたぶんは、戻して名前を付けてください。',
   'csv.remember': '今回の設定を次回も使う',
   'csv.save': '{n}件を保存',
   'csv.saved': '{n}件を保存しました。',
@@ -1679,7 +1679,7 @@ const en: Partial<Record<Key, string>> = {
   'csv.why.transfer': 'Transfer',
   'csv.why.duplicate': 'Already logged',
   'csv.whyCash':
-    'A cash withdrawal does not say where the money went: you log that when you spend it. Importing it would double-count it with rent and fixed costs.',
+    'The payday one is usually rent and fixed costs, which are already counted elsewhere: importing it would double-count them. If you took cash out for something else, switch it back on and give it a name.',
   'csv.remember': 'Remember what I set here for next time',
   'csv.save': 'Save {n}',
   'csv.saved': 'Saved {n} entries.',
